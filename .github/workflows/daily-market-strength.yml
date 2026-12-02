@@ -24,19 +24,32 @@ jobs:
       - uses: actions/checkout@v4
       - name: 安装依赖
         run: python3 -m pip install --quiet requests
-      - name: 期指基差 + 会员持仓 + TRIN
+      # 三脚本拆独立 step 并 continue-on-error：单个数据源失败不再连带丢其他两路数据
+      #（2026-12-02 运行 #10：基差解析硬崩使同一步的会员持仓与 TRIN 一并没跑）。
+      - name: 期指基差
+        continue-on-error: true
         run: |
           cd market-strength
           python3 fetch_basis.py
+      - name: 会员持仓
+        continue-on-error: true
+        run: |
+          cd market-strength
           python3 fetch_members.py
+      - name: TRIN
+        continue-on-error: true
+        run: |
+          cd market-strength
           python3 fetch_trin.py
       - name: 汇总小表与对照日志
+        if: always()
         # Actions 环境内无当日 16:16 扫描日志，M 门记“未取到”；
         # 本地跑 summarize.py --date <当日> 会以同日去重方式补进 M 门。
         run: |
           cd market-strength
           python3 summarize.py
       - name: 提交更新
+        if: always()
         run: |
           git config user.name "market-strength-bot"
           git config user.email "market-strength-bot@users.noreply.github.com"

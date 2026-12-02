@@ -20,7 +20,10 @@
 不作调和，脚本输出两者比值供核对。
 分位：净持仓的 100 日分位需 >=80 个有效日、250 日分位需 >=200 个有效日，
 否则记 null 并标注“分位仅供参考”。3σ 检查只用于净持仓本身，只标记、不自动跳过。
-失败不覆盖旧文件：当日 CSV 未发布（404）时不写文件、退出码 0 并打印原因。
+失败不覆盖旧文件：当日 CSV 未发布（404）时不写文件、退出码 0 并打印原因；
+正文不像 CSV（无预期表头/无数据行，疑未发布或拦截页）同样记无信号、退出码 0 并留正文片段
+（2026-12-02 运行 #10 事故修复：此前此类正文使基差解析硬崩、连带本脚本与 TRIN 全丢）；
+表头在但行数异常等真数据损坏仍退出码 1。
 用法：python3 fetch_members.py [--date YYYY-MM-DD] [--csv-dir DIR] [--selftest]
   --csv-dir：用本地已下载的排名 CSV 目录跑（验证/补录用，文件名为 IF_1.csv 等）。
 """
@@ -46,6 +49,14 @@ CCPM_URL = "http://www.cffex.com.cn/sj/ccpm/{yyyymm}/{dd}/{var}_1.csv"
 RTJ_URL = "http://www.cffex.com.cn/sj/hqsj/rtj/{yyyymm}/{dd}/{yyyymmdd}_1.csv"
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+
+
+class NotPublishedError(RuntimeError):
+    """正文不像中金所 CSV（无表头/无数据行）：疑当日未发布或返回拦截页。
+
+    与真数据损坏区分：此类按无信号处理（退出码 0），
+    表头在但行数异常等损坏仍抛 RuntimeError 硬失败。
+    """
 
 
 def pct_rank(series, value):
@@ -75,10 +86,17 @@ def fetch_text(url, attempts=3, backoff=(5, 15, 30)):
 
 
 def main_contracts_from_rtj(text):
-    """由日统计 CSV 判定各品种主力（持仓量最大者）。返回 {品种: (合约, 成交量, 持仓量)}。"""
+    """由日统计 CSV 判定各品种主力（持仓量最大者）。返回 {品种: (合约, 成交量, 持仓量)}。
+
+    正文无预期表头或无任何合约行时抛 NotPublishedError（疑未发布/拦截页）；
+    表头在、已有合约行但缺品种时抛 RuntimeError（真数据损坏）。
+    """
     import re
     rows = list(csv.reader(io.StringIO(text)))
+    if not rows or rows[0][0] != "合约代码":
+        raise NotPublishedError("日统计 CSV 表头异常: %s" % (rows[0] if rows else None))
     out = {}
+    matched = 0
     for row in rows[1:]:
         if len(row) < 9 or not row[0]:
             continue
@@ -89,9 +107,12 @@ def main_contracts_from_rtj(text):
             vol, oi = int(float(row[4])), int(float(row[6]))
         except ValueError:
             continue
+        matched += 1
         var = m.group(1)
         if var not in out or oi > out[var][2]:
             out[var] = (row[0].strip(), vol, oi)
+    if matched == 0:
+        raise NotPublishedError("日统计 CSV 无合约行（疑未发布/拦截页）")
     missing = [v for v in VARIETIES if v not in out]
     if missing:
         raise RuntimeError("日统计缺品种主力: %s" % ",".join(missing))
@@ -99,8 +120,17 @@ def main_contracts_from_rtj(text):
 
 
 def parse_ccpm(text, contract):
-    """解析一品种排名 CSV，取指定合约前 20 名。返回 totals 与明细列表。"""
+    """解析一品种排名 CSV，取指定合约前 20 名。返回 totals 与明细列表。
+
+    正文无预期表头（首行首列非“交易日”）或无任何数据行时抛
+    NotPublishedError（疑未发布/拦截页）；表头在但行数异常等损坏抛 RuntimeError。
+    """
+    import re
     rows = list(csv.reader(io.StringIO(text)))
+    if not rows or rows[0][0].strip() != "交易日":
+        raise NotPublishedError("排名 CSV 表头异常: %s" % (rows[0] if rows else None))
+    if not any(len(r) >= 12 and re.match(r"^\d{8}$", r[0].strip()) for r in rows):
+        raise NotPublishedError("排名 CSV 无数据行（疑未发布/拦截页）")
     # 表头占两行；数据行：交易日,合约,排名,成交会员,成交量,成交增减,
     #                   持买会员,持买量,持买增减,持卖会员,持卖量,持卖增减
     tgt = [r for r in rows if len(r) >= 12 and r[1].strip() == contract]
@@ -148,6 +178,15 @@ def selftest():
         assert "行数 2 ≠ 20" in str(e), e
     else:
         raise AssertionError("行数不足应报错")
+    # 容错：非 CSV 正文（拦截页）-> NotPublishedError（无信号），不与真损坏混淆
+    for fn, arg in ((parse_ccpm, ("<html><body>请稍后再试</body></html>", "IF2612")),
+                    (main_contracts_from_rtj, ("<html><body>请稍后再试</body></html>",))):
+        try:
+            fn(*arg)
+        except NotPublishedError:
+            pass
+        else:
+            raise AssertionError("非 CSV 正文应抛 NotPublishedError")
     assert pct_rank([1.0, 2.0, 3.0], 2.0) == 66.7
     print("selftest PASS")
 
@@ -186,6 +225,13 @@ def main():
             return 0
     try:
         mains = main_contracts_from_rtj(rtj_text)
+    except NotPublishedError as e:
+        if csv_dir:
+            print("ERROR: 本地日统计 CSV 主力判定失败: %s" % e)
+            return 1
+        print("当日 %s 中金所日统计正文异常（疑未发布/拦截页），记无信号，不写文件。"
+              "%s；正文片段：%r" % (today, e, rtj_text[:200]))
+        return 0
     except Exception as e:  # noqa: BLE001
         print("ERROR: 主力判定失败: %s" % e)
         return 1
@@ -204,7 +250,11 @@ def main():
             print("使用本地排名 CSV：%s" % path)
         else:
             url = CCPM_URL.format(yyyymm=yyyymm, dd=dd, var=var)
-            text = fetch_text(url)
+            try:
+                text = fetch_text(url)
+            except Exception as e:  # noqa: BLE001
+                print("ERROR: %s 排名 CSV 拉取失败: %s" % (var, e))
+                return 1
             if text is None:
                 print("当日 %s %s 排名 CSV 尚未发布（404），该品种记无信号。"
                       % (today, var))
@@ -215,6 +265,17 @@ def main():
                 continue
         try:
             parsed = parse_ccpm(text, contract)
+        except NotPublishedError as e:
+            if csv_dir:
+                print("ERROR: 本地 %s 排名 CSV 解析失败: %s" % (contract, e))
+                return 1
+            print("当日 %s %s 排名 CSV 正文异常（疑未发布/拦截页），该品种记无信号。"
+                  "%s；正文片段：%r" % (today, var, e, text[:200]))
+            rows.append({"timestamp": today, "indicator": "members_%s" % var,
+                         "variety": var, "contract": contract, "value": None,
+                         "percentile": None,
+                         "data_quality_flag": "排名 CSV 正文异常（疑未发布/拦截页），无信号"})
+            continue
         except Exception as e:  # noqa: BLE001
             print("ERROR: %s 解析失败: %s" % (contract, e))
             return 1

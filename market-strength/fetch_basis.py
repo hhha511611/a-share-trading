@@ -26,7 +26,10 @@ sh000905 中证500、sh000852 中证1000），第一来源；东财 push2his 日
 分位：100 日分位需 >=80 个有效日、250 日分位需 >=200 个有效日，否则记 null 并标注
 “分位仅供参考”。基差缺失时输出“无信号”，禁止用 ETF 折溢价顶替。
 3σ 检查只用于基差率本身，只标记、不自动跳过。
-失败不覆盖旧文件：当日 CSV 未发布（404）时不写文件、退出码 0 并打印原因；全部失败退出码 1。
+失败不覆盖旧文件：当日 CSV 未发布（404）时不写文件、退出码 0 并打印原因；
+正文不像 CSV（无预期表头/无合约行，疑未发布或拦截页）同样记无信号、退出码 0 并留正文片段
+（2026-12-02 运行 #10 事故修复：此前此类正文使解析硬崩、连带同一步的会员持仓与 TRIN 全丢）；
+表头在但品种缺失等真数据损坏仍退出码 1。
 用法：python3 fetch_basis.py [--date YYYY-MM-DD] [--csv PATH] [--selftest]
   --csv：用本地已下载的中金所日统计 CSV 跑（验证/补录用，须与 --date 同日）。
 """
@@ -56,6 +59,14 @@ VARIETIES = {
     "IM": {"index": "sh000852", "index_name": "中证1000"},
 }
 FUT_RE = re.compile(r"^(IF|IH|IC|IM)(\d{4})$")
+
+
+class NotPublishedError(RuntimeError):
+    """正文不像日统计 CSV（无表头/无合约行）：疑当日未发布或返回拦截页。
+
+    与真数据损坏区分：此类按无信号处理（退出码 0、不写文件），
+    表头在但品种缺失等损坏仍抛 RuntimeError 硬失败。
+    """
 
 CFFEX_RTJ_URL = "http://www.cffex.com.cn/sj/hqsj/rtj/{yyyymm}/{dd}/{yyyymmdd}_1.csv"
 TENCENT_URL = "https://qt.gtimg.cn/q={codes}"
@@ -131,11 +142,16 @@ def fetch_cffex_rtj(day, attempts=3, backoff=(5, 15, 30)):
 
 
 def parse_rtj(text):
-    """解析日统计 CSV，返回 {品种: 主力行 dict}（主力 = 持仓量最大）。"""
+    """解析日统计 CSV，返回 {品种: 主力行 dict}（主力 = 持仓量最大）。
+
+    正文无预期表头或无任何合约行时抛 NotPublishedError（疑未发布/拦截页）；
+    表头在、已有合约行但缺品种时抛 RuntimeError（真数据损坏）。
+    """
     rows = list(csv.reader(io.StringIO(text)))
     if not rows or rows[0][0] != "合约代码":
-        raise RuntimeError("日统计 CSV 表头异常: %s" % (rows[0] if rows else None))
+        raise NotPublishedError("日统计 CSV 表头异常: %s" % (rows[0] if rows else None))
     by_var = {}
+    matched = 0
     for row in rows[1:]:
         if len(row) < 11 or not row[0]:
             continue
@@ -152,8 +168,11 @@ def parse_rtj(text):
                    "prev_settle": float(row[10])}
         except (ValueError, IndexError):
             continue
+        matched += 1
         if var not in by_var or rec["oi"] > by_var[var]["oi"]:
             by_var[var] = rec
+    if matched == 0:
+        raise NotPublishedError("日统计 CSV 无合约行（疑未发布/拦截页）")
     missing = [v for v in VARIETIES if v not in by_var]
     if missing:
         raise RuntimeError("日统计缺品种主力: %s" % ",".join(missing))
@@ -245,6 +264,27 @@ def selftest():
     assert main["IF"]["contract"] == "IF2612" and main["IF"]["settle"] == 3861.0
     assert main["IH"]["settle"] == 2706.6 and main["IC"]["settle"] == 5934.8
     assert main["IM"]["settle"] == 5600.6
+    # 容错：非 CSV 正文（拦截页）与只有表头无合约行 -> NotPublishedError（无信号）
+    for bad in ("<html><body>请稍后再试</body></html>",
+                "合约代码,今开盘,最高价\n"):
+        try:
+            parse_rtj(bad)
+        except NotPublishedError:
+            pass
+        else:
+            raise AssertionError("非 CSV 正文应抛 NotPublishedError")
+    # 真损坏：表头在、有合约行但缺品种 -> RuntimeError 硬失败（非 NotPublishedError）
+    try:
+        parse_rtj("合约代码,今开盘,最高价,最低价,成交量,成交金额,持仓量,持仓变化,"
+                  "今收盘,今结算,前结算\n"
+                  "IF2612,3889.8,3889.8,3836,103707,12007759.926,188038,2992,"
+                  "3869,3861,3915.8\n")
+    except NotPublishedError:
+        raise AssertionError("缺品种不应归为未发布")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("缺品种应硬失败")
     print("selftest PASS")
 
 
@@ -284,6 +324,13 @@ def main():
             return 0
     try:
         main_contracts = parse_rtj(text)
+    except NotPublishedError as e:
+        if local_csv:
+            print("ERROR: 本地日统计 CSV 解析失败: %s" % e)
+            return 1
+        print("当日 %s 中金所日统计正文异常（疑未发布/拦截页），记无信号，不写文件。"
+              "%s；正文片段：%r" % (today, e, text[:200]))
+        return 0
     except Exception as e:  # noqa: BLE001
         print("ERROR: 日统计解析失败: %s" % e)
         return 1

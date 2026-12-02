@@ -88,8 +88,38 @@
    "up_ge5pct": 248,
    "extreme_note": null,
    "data_quality_flag": "10日均值窗口不足（仅 3 日）；分位仅供参考（有效历史 2 日 < 80 日）；腾讯未返回 1 只"
+  },
+  {
+   "timestamp": "2026-12-02",
+   "date": "2026-12-02",
+   "indicator": "TRIN",
+   "source": "tencent",
+   "universe": 5565,
+   "missing": 1,
+   "value": 0.7741,
+   "value_vol": 0.5293,
+   "percentile": null,
+   "percentile_250": null,
+   "ma10": 0.7365,
+   "ma10_n": 4,
+   "up": 3508,
+   "down": 1540,
+   "flat": 170,
+   "suspended": 346,
+   "total": 5564,
+   "suspended_dash_all": 0,
+   "suspended_f3_num_f5_zero": 346,
+   "up_vol": 497517523400.0,
+   "down_vol": 115610576700.0,
+   "up_amt": 1343367390063.0,
+   "down_amt": 456500588939.0,
+   "limit_up": 94,
+   "limit_down": 6,
+   "up_ge5pct": 390,
+   "extreme_note": null,
+   "data_quality_flag": "10日均值窗口不足（仅 4 日）；分位仅供参考（有效历史 3 日 < 80 日）；腾讯未返回 1 只；两口径分歧 31.6%（量 0.5293 vs 额 0.7741），以成交额为准"
   }
  ],
- "updated": "2026-11-24",
- "generated_at_beijing": "2026-11-24 18:29"
+ "updated": "2026-12-02",
+ "generated_at_beijing": "2026-12-02 17:46"
 }

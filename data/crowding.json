@@ -43,23 +43,23 @@
    "slot": "fixed"
   },
   {
-   "code": "301717",
-   "name": "超纯应材",
-   "slot": "dynamic"
-  },
-  {
    "code": "688836",
    "name": "宇树科技",
    "slot": "dynamic"
   },
   {
-   "code": "002281",
-   "name": "光迅科技",
+   "code": "301717",
+   "name": "超纯应材",
    "slot": "dynamic"
   },
   {
    "code": "688787",
    "name": "海天瑞声",
+   "slot": "dynamic"
+  },
+  {
+   "code": "301080",
+   "name": "百普赛斯",
    "slot": "dynamic"
   }
  ],
@@ -75,14 +75,14 @@
    "688521"
   ],
   "dynamic": [
-   "301717",
    "688836",
-   "002281",
-   "688787"
+   "301717",
+   "688787",
+   "301080"
   ],
   "dynamic_ranked_by": "当日换手率",
   "candidates_total": 48,
-  "candidates_ranked": 28
+  "candidates_ranked": 48
  },
  "days": [
   {
@@ -2162,8 +2162,217 @@
      "note": "融资分位待接通"
     }
    ]
+  },
+  {
+   "date": "2026-12-17",
+   "rows": [
+    {
+     "code": "601689",
+     "name": "拓普集团",
+     "slot": "fixed",
+     "close": 52.58,
+     "pct": -2.97,
+     "turnover": 2.78,
+     "turnover_pct": 84.8,
+     "amount": 25.76,
+     "amount_share": 0.19,
+     "amount_share_pct": 98.0,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "601100",
+     "name": "恒立液压",
+     "slot": "fixed",
+     "close": 114.5,
+     "pct": 1.43,
+     "turnover": 0.75,
+     "turnover_pct": 64.0,
+     "amount": 11.61,
+     "amount_share": 0.09,
+     "amount_share_pct": 96.0,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "603119",
+     "name": "浙江荣泰",
+     "slot": "fixed",
+     "close": 67.55,
+     "pct": 1.24,
+     "turnover": 7.04,
+     "turnover_pct": 75.6,
+     "amount": 22.88,
+     "amount_share": 0.17,
+     "amount_share_pct": 99.6,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "688017",
+     "name": "绿的谐波",
+     "slot": "fixed",
+     "close": 299.19,
+     "pct": -0.92,
+     "turnover": 5.26,
+     "turnover_pct": 59.2,
+     "amount": 29.47,
+     "amount_share": 0.22,
+     "amount_share_pct": 92.8,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "603893",
+     "name": "瑞芯微",
+     "slot": "fixed",
+     "close": 239.0,
+     "pct": 6.96,
+     "turnover": 7.55,
+     "turnover_pct": 96.4,
+     "amount": 76.88,
+     "amount_share": 0.57,
+     "amount_share_pct": 100.0,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "拥挤",
+     "n": 250,
+     "note": "融资分位待接通；换手≥95%极端"
+    },
+    {
+     "code": "688018",
+     "name": "乐鑫科技",
+     "slot": "fixed",
+     "close": 171.78,
+     "pct": 3.44,
+     "turnover": 4.83,
+     "turnover_pct": 86.4,
+     "amount": 19.66,
+     "amount_share": 0.15,
+     "amount_share_pct": 98.4,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "688099",
+     "name": "晶晨股份",
+     "slot": "fixed",
+     "close": 90.94,
+     "pct": 3.41,
+     "turnover": 2.98,
+     "turnover_pct": 49.6,
+     "amount": 11.48,
+     "amount_share": 0.08,
+     "amount_share_pct": 88.4,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "正常",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "688521",
+     "name": "芯原股份",
+     "slot": "fixed",
+     "close": 91.31,
+     "pct": -2.03,
+     "turnover": 2.6,
+     "turnover_pct": 7.6,
+     "amount": 12.81,
+     "amount_share": 0.09,
+     "amount_share_pct": 4.0,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "正常",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "688836",
+     "name": "宇树科技",
+     "slot": "dynamic",
+     "close": 748.0,
+     "pct": -1.88,
+     "turnover": 12.82,
+     "turnover_pct": 40.7,
+     "amount": 29.34,
+     "amount_share": 0.22,
+     "amount_share_pct": 65.4,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "正常",
+     "n": 81,
+     "note": "窗口仅 81 日（上市不足 250 日）；融资分位待接通"
+    },
+    {
+     "code": "301717",
+     "name": "超纯应材",
+     "slot": "dynamic",
+     "close": 250.57,
+     "pct": -0.17,
+     "turnover": 10.93,
+     "turnover_pct": 26.4,
+     "amount": 4.78,
+     "amount_share": 0.04,
+     "amount_share_pct": 32.2,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "正常",
+     "n": 87,
+     "note": "窗口仅 87 日（上市不足 250 日）；融资分位待接通"
+    },
+    {
+     "code": "688787",
+     "name": "海天瑞声",
+     "slot": "dynamic",
+     "close": 115.56,
+     "pct": -0.52,
+     "turnover": 10.83,
+     "turnover_pct": 84.8,
+     "amount": 7.73,
+     "amount_share": 0.06,
+     "amount_share_pct": 91.6,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "观察",
+     "n": 250,
+     "note": "融资分位待接通"
+    },
+    {
+     "code": "301080",
+     "name": "百普赛斯",
+     "slot": "dynamic",
+     "close": 76.35,
+     "pct": 3.81,
+     "turnover": 9.49,
+     "turnover_pct": 77.2,
+     "amount": 9.32,
+     "amount_share": 0.07,
+     "amount_share_pct": 81.2,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "正常",
+     "n": 250,
+     "note": "融资分位待接通"
+    }
+   ]
   }
  ],
- "updated": "2026-12-03",
- "generated_at_beijing": "2026-12-03 17:26"
+ "updated": "2026-12-17",
+ "generated_at_beijing": "2026-12-17 22:37"
 }

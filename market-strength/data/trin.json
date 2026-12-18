@@ -148,8 +148,38 @@
    "up_ge5pct": 243,
    "extreme_note": null,
    "data_quality_flag": "10日均值窗口不足（仅 5 日）；分位仅供参考（有效历史 4 日 < 80 日）；腾讯未返回 1 只"
+  },
+  {
+   "timestamp": "2026-12-18",
+   "date": "2026-12-18",
+   "indicator": "TRIN",
+   "source": "tencent",
+   "universe": 5565,
+   "missing": 1,
+   "value": 0.8818,
+   "value_vol": 0.836,
+   "percentile": null,
+   "percentile_250": null,
+   "ma10": 0.9804,
+   "ma10_n": 6,
+   "up": 1585,
+   "down": 3422,
+   "flat": 211,
+   "suspended": 346,
+   "total": 5564,
+   "suspended_dash_all": 0,
+   "suspended_f3_num_f5_zero": 346,
+   "up_vol": 168358577600.0,
+   "down_vol": 303888520800.0,
+   "up_amt": 456121094160.0,
+   "down_amt": 868385107087.0,
+   "limit_up": 61,
+   "limit_down": 24,
+   "up_ge5pct": 130,
+   "extreme_note": null,
+   "data_quality_flag": "10日均值窗口不足（仅 6 日）；分位仅供参考（有效历史 5 日 < 80 日）；腾讯未返回 1 只"
   }
  ],
- "updated": "2026-12-03",
- "generated_at_beijing": "2026-12-03 20:00"
+ "updated": "2026-12-18",
+ "generated_at_beijing": "2026-12-18 23:56"
 }

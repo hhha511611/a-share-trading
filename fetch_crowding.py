@@ -31,10 +31,16 @@
 含换手率字段；2026-11-24 前该备用源已在 market-strength 的 fetch_basis.py
 里于 Actions 上跑通）。两源都失败才记该行 null。
 补算过去某日：python fetch_crowding.py --date YYYY-MM-DD（同日行会被替换）。
+总预算超时（2026-12-25 加）：全程 30 分钟上限（环境变量 CROWDING_BUDGET_SECONDS
+可覆盖），到点打印原因并 os._exit(1)，不写文件、保留旧数据。urllib 的 timeout
+只是单次读超时，慢速滴答回包永不触发（2026-12-24 Actions 运行因此跑满 6 小时
+被取消）；总预算用守护线程计时器实现，不受单次读状态影响。workflow 层另有
+timeout-minutes: 40 兜底。
 """
 import json
 import os
 import sys
+import threading
 import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -103,6 +109,25 @@ CANDIDATES = [
 ]
 DYNAMIC_N = 4
 INDICES = [("000001", "上证指数"), ("399001", "深证成指")]
+
+TOTAL_BUDGET_SECONDS = 30 * 60  # 全程总预算；正常整表约 5 分钟量级，30 分钟为退化上限
+
+
+def _budget_expired(seconds):
+    print("ERROR: 总预算超时（%g 秒），数据源疑似慢速滴答挂起；不写文件，保留旧数据，退出。"
+          % seconds, flush=True)
+    os._exit(1)  # 主线程可能卡在读数据里，普通退出/异常都不可靠，直接终止进程
+
+
+def start_budget_timer(seconds=None):
+    """启动总预算守护计时器，到点强制退出。seconds 缺省读环境变量或常量。"""
+    if seconds is None:
+        seconds = float(os.environ.get("CROWDING_BUDGET_SECONDS", TOTAL_BUDGET_SECONDS))
+    timer = threading.Timer(seconds, _budget_expired, args=(seconds,))
+    timer.daemon = True
+    timer.start()
+    return timer
+
 
 WINDOW = 250
 MIN_DAYS = 60  # 短历史下限（2026-11-25 由 200 改为 60）：满 60 日即按实际窗口算分位
@@ -430,6 +455,10 @@ def selftest():
     assert em_rows["2026-11-24"] == (93.25, 120000.0, 1119000000.0, 1.8), em_rows
     assert _em_secid("601100") == "1.601100" and _em_secid("300308") == "0.300308"
     assert _em_secid("000001") == "1.000001" and _em_secid("399001") == "0.399001"
+    # 总预算计时器：能启动、能取消（到点强制退出由外部 1 秒预算实测验证，不在此触发）
+    assert TOTAL_BUDGET_SECONDS == 30 * 60
+    timer = start_budget_timer(60)
+    timer.cancel()
     print("selftest PASS")
 
 
@@ -549,4 +578,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if "--selftest" not in sys.argv:
+        start_budget_timer()
     sys.exit(main())

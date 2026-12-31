@@ -43,23 +43,23 @@
    "slot": "fixed"
   },
   {
-   "code": "003043",
-   "name": "华亚智能",
+   "code": "603009",
+   "name": "北特科技",
    "slot": "dynamic"
   },
   {
-   "code": "301717",
-   "name": "超纯应材",
+   "code": "920522",
+   "name": "纳科诺尔",
    "slot": "dynamic"
   },
   {
-   "code": "688836",
-   "name": "宇树科技",
+   "code": "688778",
+   "name": "厦钨新能",
    "slot": "dynamic"
   },
   {
-   "code": "301080",
-   "name": "百普赛斯",
+   "code": "002050",
+   "name": "三花智控",
    "slot": "dynamic"
   }
  ],
@@ -75,14 +75,14 @@
    "688521"
   ],
   "dynamic": [
-   "003043",
-   "301717",
-   "688836",
-   "301080"
+   "603009",
+   "920522",
+   "688778",
+   "002050"
   ],
   "dynamic_ranked_by": "当日换手率",
-  "candidates_total": 72,
-  "candidates_ranked": 72
+  "candidates_total": 81,
+  "candidates_ranked": 4
  },
  "days": [
   {
@@ -3207,8 +3207,217 @@
      "note": "融资分位待接通；新浪补算（同花顺/东财本地不可达，Actions 12-24 运行超时取消）"
     }
    ]
+  },
+  {
+   "date": "2026-12-31",
+   "rows": [
+    {
+     "code": "601689",
+     "name": "拓普集团",
+     "slot": "fixed",
+     "close": 51.23,
+     "pct": 6.51,
+     "turnover": 2.02,
+     "turnover_pct": 60.4,
+     "amount": 17.68,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "601100",
+     "name": "恒立液压",
+     "slot": "fixed",
+     "close": 116.92,
+     "pct": 3.58,
+     "turnover": 1.02,
+     "turnover_pct": 84.8,
+     "amount": 15.92,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "603119",
+     "name": "浙江荣泰",
+     "slot": "fixed",
+     "close": 65.76,
+     "pct": 1.36,
+     "turnover": 5.57,
+     "turnover_pct": 62.4,
+     "amount": 17.23,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "688017",
+     "name": "绿的谐波",
+     "slot": "fixed",
+     "close": 324.81,
+     "pct": 6.32,
+     "turnover": 5.47,
+     "turnover_pct": 60.8,
+     "amount": 32.06,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "603893",
+     "name": "瑞芯微",
+     "slot": "fixed",
+     "close": null,
+     "pct": null,
+     "turnover": null,
+     "turnover_pct": null,
+     "amount": null,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 0,
+     "note": "当日 K 线未取到"
+    },
+    {
+     "code": "688018",
+     "name": "乐鑫科技",
+     "slot": "fixed",
+     "close": null,
+     "pct": null,
+     "turnover": null,
+     "turnover_pct": null,
+     "amount": null,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 0,
+     "note": "当日 K 线未取到"
+    },
+    {
+     "code": "688099",
+     "name": "晶晨股份",
+     "slot": "fixed",
+     "close": null,
+     "pct": null,
+     "turnover": null,
+     "turnover_pct": null,
+     "amount": null,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 0,
+     "note": "当日 K 线未取到"
+    },
+    {
+     "code": "688521",
+     "name": "芯原股份",
+     "slot": "fixed",
+     "close": null,
+     "pct": null,
+     "turnover": null,
+     "turnover_pct": null,
+     "amount": null,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 0,
+     "note": "当日 K 线未取到"
+    },
+    {
+     "code": "603009",
+     "name": "北特科技",
+     "slot": "dynamic",
+     "close": 81.48,
+     "pct": 5.01,
+     "turnover": 5.02,
+     "turnover_pct": 86.4,
+     "amount": 13.81,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "920522",
+     "name": "纳科诺尔",
+     "slot": "dynamic",
+     "close": 18.98,
+     "pct": 0.16,
+     "turnover": 4.62,
+     "turnover_pct": 81.2,
+     "amount": 1.58,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    },
+    {
+     "code": "688778",
+     "name": "厦钨新能",
+     "slot": "dynamic",
+     "close": 47.58,
+     "pct": 6.61,
+     "turnover": 2.85,
+     "turnover_pct": 96.4,
+     "amount": 6.72,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通；换手≥95%极端"
+    },
+    {
+     "code": "002050",
+     "name": "三花智控",
+     "slot": "dynamic",
+     "close": 34.95,
+     "pct": 5.43,
+     "turnover": 1.83,
+     "turnover_pct": 40.0,
+     "amount": 23.19,
+     "amount_share": null,
+     "amount_share_pct": null,
+     "margin_pct": null,
+     "margin_date": null,
+     "status": "数据不全",
+     "n": 250,
+     "note": "东财备用源（同花顺未取到）；市场总量历史不足；融资分位待接通"
+    }
+   ]
   }
  ],
- "updated": "2026-12-24",
- "generated_at_beijing": "2026-12-25 07:34"
+ "updated": "2026-12-31",
+ "generated_at_beijing": "2026-12-31 23:45"
 }

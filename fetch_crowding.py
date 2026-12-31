@@ -26,8 +26,9 @@
 失败不覆盖旧文件：任一环节拿不到当日收盘数据时不写文件、退出码 0 并打印原因；
 全量拉取失败时退出码 1（工作流不提交）。
 数据源：同花顺 d.10jqka.com.cn v2 K 线（last.js + 目标年与上一年文件合并，
-去重后取最近 250 日；年文件缺失时窗口缩短，n 如实记录）。单只 5 次重试
-（45 秒超时，10/20/30/60 秒退避），第一遍失败的单只 30 秒后第二遍重拉；
+去重后取最近 250 日；年文件缺失时窗口缩短，n 如实记录）。2026-12-31 超时修复：
+94 只串行改 4 并发（并发上限即限流，不再每只固定等 2 秒），单只 last 3 次重试
+（20 秒读超时，5/10 秒退避）、年文件 2 次（5 秒退避），第一遍失败的单只 15 秒后第二遍重拉；
 仍失败则改走东财备用源（push2his 前复权日 K，lmt=300 覆盖 250 日窗口，
 含换手率字段；2026-11-24 前该备用源已在 market-strength 的 fetch_basis.py
 里于 Actions 上跑通）。两源都失败才记该行 null。
@@ -44,6 +45,7 @@ import sys
 import threading
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 
 BJ = timezone(timedelta(hours=8))
@@ -157,7 +159,7 @@ def _fetch_ths_chunk(code, chunk, attempts, backoff):
     last_err = None
     for attempt in range(attempts):
         try:
-            with urllib.request.urlopen(req, timeout=45) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 text = r.read().decode("utf-8", "ignore")
             if not text or text.lstrip().startswith("<"):
                 raise RuntimeError("返回 HTML 错误页（%s）" % chunk)
@@ -206,10 +208,10 @@ def fetch_kline(code, today):
     last.js 必取（5 次重试）；年文件尽力取，缺失只缩短窗口，不整只失败。"""
     year = int(today[:4])
     merged = {}
-    merged.update(_parse_ths_rows(_fetch_ths_chunk(code, "last", 5, (10, 20, 30, 60))))
+    merged.update(_parse_ths_rows(_fetch_ths_chunk(code, "last", 3, (5, 10))))
     for y in (year, year - 1):
         try:
-            merged.update(_parse_ths_rows(_fetch_ths_chunk(code, str(y), 3, (5, 10, 20))))
+            merged.update(_parse_ths_rows(_fetch_ths_chunk(code, str(y), 2, (5,))))
         except Exception as e:  # noqa: BLE001 - 年文件失败只记警告
             print("WARN %s 年文件 %d 未取到（窗口缩短）: %s" % (code, y, e))
     dates = sorted(merged)
@@ -267,9 +269,9 @@ def fetch_kline_em(code, today):
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     last_err = None
     merged = None
-    for attempt in range(3):
+    for attempt in range(2):
         try:
-            with urllib.request.urlopen(req, timeout=45) as r:
+            with urllib.request.urlopen(req, timeout=20) as r:
                 payload = json.load(r)
             if payload.get("rc") != 0 or not payload.get("data") or not payload["data"].get("klines"):
                 raise RuntimeError("东财返回 rc=%s 或无 klines" % payload.get("rc"))
@@ -277,8 +279,8 @@ def fetch_kline_em(code, today):
             break
         except Exception as e:  # noqa: BLE001 - 3 次尝试后才抛错
             last_err = e
-            if attempt < 2:
-                time.sleep(10)
+            if attempt < 1:
+                time.sleep(5)
     if merged is None:
         raise RuntimeError("东财备用源拉取 %s 失败: %s" % (code, last_err))
     dates = sorted(merged)
@@ -466,10 +468,53 @@ def selftest():
     assert _em_secid("601100") == "1.601100" and _em_secid("300308") == "0.300308"
     assert _em_secid("000001") == "1.000001" and _em_secid("399001") == "0.399001"
     # 总预算计时器：能启动、能取消（到点强制退出由外部 1 秒预算实测验证，不在此触发）
+    # 并发拉取：保序、东财回退标记、两源失败记空（mock，不联网）
+    _orig_fk, _orig_em = fetch_kline, fetch_kline_em
+    try:
+        globals()["fetch_kline"] = lambda c, t: (_ for _ in ()).throw(RuntimeError("ths down")) if c == "000002" else [(t, 1.0, 0.0, 1.0, 1.0, 1.0)]
+        globals()["fetch_kline_em"] = lambda c, t: [(t, 2.0, 0.0, 1.0, 1.0, 2.0)]
+        _series, _em = fetch_all(["000001", "000002", "000003"], today, workers=3)
+        assert list(_series) == ["000001", "000002", "000003"], list(_series)
+        assert _em == {"000002"} and _series["000002"][0][1] == 2.0, (_em, _series)
+        globals()["fetch_kline_em"] = lambda c, t: (_ for _ in ()).throw(RuntimeError("em down"))
+        _series2, _em2 = fetch_all(["000002"], today, workers=1)
+        assert _series2 == {"000002": []} and _em2 == set(), (_series2, _em2)
+    finally:
+        globals()["fetch_kline"], globals()["fetch_kline_em"] = _orig_fk, _orig_em
+    assert FETCH_WORKERS == 4
     assert TOTAL_BUDGET_SECONDS == 30 * 60
     timer = start_budget_timer(60)
     timer.cancel()
     print("selftest PASS")
+
+
+FETCH_WORKERS = 4  # 并发上限即限流；串行 94 只 x 3 分片 + 每只等 2 秒是超时主因之一
+
+
+def fetch_one(code, today):
+    """单只拉取：同花顺失败改东财。返回 (code, series, used_em_fallback)。"""
+    try:
+        return code, fetch_kline(code, today), False
+    except Exception as e:  # noqa: BLE001 - 同花顺失败改走东财备用源
+        print("WARN %s 同花顺失败，改走东财备用源: %s" % (code, e))
+    try:
+        return code, fetch_kline_em(code, today), True
+    except Exception as e2:  # noqa: BLE001 - 两源都失败才记空
+        print("WARN %s 东财备用源也失败: %s" % (code, e2))
+        return code, [], False
+
+
+def fetch_all(codes, today, workers=FETCH_WORKERS):
+    """并发拉取，返回 ({code: series} 按 codes 原序, em_fallback 集合)。"""
+    results = {}
+    em_fallback = set()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for code, series, used_em in pool.map(lambda c: fetch_one(c, today), codes):
+            results[code] = series
+            if used_em and series:
+                em_fallback.add(code)
+    return {c: results.get(c, []) for c in codes}, em_fallback
+
 
 
 def main():
@@ -494,35 +539,17 @@ def main():
     for c, _ in FIXED + CANDIDATES:
         if c not in all_codes:
             all_codes.append(c)
-    stock_series = {}
-    em_fallback = set()
-    for code in all_codes:
-        try:
-            stock_series[code] = fetch_kline(code, today)
-        except Exception as e:  # noqa: BLE001 - 同花顺失败改走东财备用源
-            print("WARN %s 同花顺失败，改走东财备用源: %s" % (code, e))
-            try:
-                stock_series[code] = fetch_kline_em(code, today)
-                em_fallback.add(code)
-            except Exception as e2:  # noqa: BLE001 - 两源都失败才记空
-                print("WARN %s 东财备用源也失败: %s" % (code, e2))
-                stock_series[code] = []
-        time.sleep(2)  # 错峰，避免连续请求被限流
+    stock_series, em_fallback = fetch_all(all_codes, today)
     # 第二遍：第一遍失败的单只在暂停后重拉一次（数据源间歇性不可达）
-    failed = [c for c, s in stock_series.items() if not s]
+    failed = [c for c, s_ in stock_series.items() if not s_]
     if failed:
-        print("第一遍失败 %d 只，30 秒后第二遍重拉：%s" % (len(failed), ",".join(failed)))
-        time.sleep(30)
+        print("第一遍失败 %d 只，15 秒后第二遍重拉：%s" % (len(failed), ",".join(failed)))
+        time.sleep(15)
+        retry_series, retry_em = fetch_all(failed, today)
         for code in failed:
-            try:
-                stock_series[code] = fetch_kline(code, today)
-            except Exception as e:  # noqa: BLE001 - 第二遍同花顺仍失败再试东财
-                print("WARN %s 第二遍同花顺失败，改走东财备用源: %s" % (code, e))
-                try:
-                    stock_series[code] = fetch_kline_em(code, today)
-                    em_fallback.add(code)
-                except Exception as e2:  # noqa: BLE001
-                    print("WARN %s 第二遍仍失败: %s" % (code, e2))
+            if retry_series.get(code):
+                stock_series[code] = retry_series[code]
+        em_fallback |= retry_em
     if not any(stock_series.get(c) for c in fixed_codes):
         print("ERROR: 固定 8 只全部拉取失败，不写文件。")
         return 1
@@ -546,8 +573,6 @@ def main():
                         index_amounts[date] = index_amounts.get(date, 0.0) + amount
             except Exception as e2:  # noqa: BLE001 - 指数失败则指标 2 记 null
                 print("WARN 指数 %s 东财备用源也失败: %s" % (code, e2))
-        time.sleep(2)
-
     dynamic = select_dynamic(stock_series, today)
     selected = [(c, n, "fixed") for c, n in FIXED] + [(c, n, "dynamic") for c, n in dynamic]
     rows = compute_day(stock_series, index_amounts, today, selected, fallback_codes=em_fallback)
